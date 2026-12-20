@@ -1,0 +1,13 @@
+from setuptools import setup, find_packages
+
+setup(
+    name="shit",
+    version="0.0.1",
+    install_requires=[],
+    packages=find_packages(),
+    entry_points={
+        'console_scripts': [
+            'shit=shit.cli:main',
+        ],
+    }
+)
