@@ -16,6 +16,16 @@ class StackConfig:
     packages: List[Dict[str, Any]] = field(default_factory=list)
     triggers: List[Dict[str, Any]] = field(default_factory=list)
 
+@dataclass
+class ResolvedPackage:
+    package: str
+    source: str
+
+@dataclass
+class ResolvedTarget:
+    stack: str
+    package: Optional[ResolvedPackage]
+
 class ConfigParser:
     @staticmethod
     def parse_package(data: Dict[str, Any]) -> PackageConfig:
