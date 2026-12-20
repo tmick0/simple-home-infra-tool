@@ -12,6 +12,12 @@ $ shit stacks -t ~/repos/shit
 # Update a particular named stack
 $ shit update vaermina
 
-# Deploy a local checkout - stack is autodetected if cwd defined as a source for some package
+# Get the stack's status
+$ shit status vaermina
+
+# Deploy a local checkout - stack is autodetected if the dir defined as a source for some package
+$ shit update ~/repos/vaermina-stack
+
+# Deploy a checkout from cwd
 $ shit update
 ```
