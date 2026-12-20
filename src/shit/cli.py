@@ -7,7 +7,7 @@ from shit.logging_config import setup_logging
 
 def main():
     parser = argparse.ArgumentParser(description="simple home infra tool")
-    parser.add_argument("-t", "--target-dir", type=str, help="Directory containing config files")
+    parser.add_argument("-c", "--config", type=str, help="Directory containing config files")
     parser.add_argument("-v", "--verbose", action="count", default=0, help="Increase verbosity (e.g., -v, -vv)")
     parser.add_argument("target", nargs="?", help="Stack name or path to stack config")
 
@@ -24,13 +24,13 @@ def main():
     # Setup logging based on verbosity
     setup_logging(args.verbose)
 
-    if not args.target_dir:
-        logging.error("Target directory (-t) is required.")
+    if not args.config:
+        logging.error("Config directory (-c) is required.")
         sys.exit(1)
 
-    config_dir = Path(args.target_dir)
+    config_dir = Path(args.config)
     if not config_dir.is_dir():
-        logging.error(f"Target directory does not exist: {config_dir}")
+        logging.error(f"Config directory does not exist: {config_dir}")
         sys.exit(1)
 
     registry = Registry(config_dir)
