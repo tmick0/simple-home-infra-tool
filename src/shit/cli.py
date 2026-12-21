@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 from shit.packages import Registry, resolve_stack
 from shit.logging_config import setup_logging
-from shit.deploy import run_command
+from shit.deploy import run_command, sync_packages
 from shit.secret_commands import (
     register_secret_commands,
     setup_secrets_manager,
@@ -14,7 +14,8 @@ from shit.secret_commands import (
     handle_secret_get
 )
 
-STACK_COMMANDS = ["start", "stop", "update", "status", "logs"]
+UPDATE_COMMANDS = ["update"]
+STACK_COMMANDS = ["start", "stop", "status", "logs"] + UPDATE_COMMANDS
 
 def main():
     parser = argparse.ArgumentParser(description="simple home infra tool")
@@ -85,12 +86,14 @@ def main():
 
         stack = registry.stacks[resolved_stack.stack]
 
+        if args.command in UPDATE_COMMANDS:
+            sync_packages(registry, stack)
+
         packages = [registry.packages[pkg['id']] for pkg in stack.packages]
         if resolved_stack.package is not None:
             packages = [registry.packages[resolved_stack.package.package]]
 
         for pkg in packages:
-            # todo: for update, perform the actual deployment here
             try:
                 exit_code = run_command(
                     stack,
