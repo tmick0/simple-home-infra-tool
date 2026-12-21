@@ -95,7 +95,8 @@ def main():
                 exit_code = run_command(
                     stack,
                     pkg,
-                    args.command)
+                    args.command,
+                    secrets_manager=manager)
                 logging.info(f"Process exited with return code {exit_code}")
             except Exception as e:
                 logging.error(f"Failed to run command")

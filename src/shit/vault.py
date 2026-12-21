@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 from typing import List
 from cryptography.fernet import Fernet
@@ -23,6 +24,12 @@ class SecretsManager:
                 f = Fernet(self.root_key)
                 return f.decrypt(entry.ciphertext.encode()).decode()
         raise ValueError(f"Secret '{name}' not found")
+
+    def interpolate(self, text: str) -> str:
+        def replace_match(match):
+            secret_name = match.group(1)
+            return self.get_secret(secret_name)
+        return re.sub(r"\{\{secret:([a-zA-Z0-9_-]+)\}\}", replace_match, text)
 
     def create_secret(self, name: str, value: str):
         if not self.config:
