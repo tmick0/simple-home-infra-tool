@@ -1,94 +1,120 @@
 import pytest
-import yaml
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 from shit.config import PackageConfig, StackConfig, ResolvedTarget, ResolvedPackage, ConfigParser
 from shit.packages import Registry, resolve_stack, StackNotFoundError, AmbiguousTargetError
 
-@pytest.fixture
-def registry_setup(tmp_path):
-    config_dir = tmp_path / "config"
-    config_dir.mkdir()
-    packages_dir = config_dir / "packages"
+def test_registry_load_packages(tmp_path):
+    # Setup mock directory structure
+    packages_dir = tmp_path / "packages"
     packages_dir.mkdir()
-    stacks_dir = config_dir / "stacks"
+
+    pkg_file = packages_dir / "pkg1.yml"
+    pkg_file.write_text("""
+shit-package:
+  name: pkg1
+  sources:
+    src: /tmp/src
+  files: [f1]
+  commands:
+    build: make
+""")
+
+    # Mock ConfigParser.load_file to avoid actual file reading if necessary,
+    # but here we want to test the actual loading logic.
+    # Since load_file is already tested, we test Registry.load.
+
+    registry = Registry(tmp_path)
+    registry.load()
+
+    assert "pkg1" in registry.packages
+    assert registry.packages["pkg1"].name == "pkg1"
+
+def test_registry_load_stacks(tmp_path):
+    stacks_dir = tmp_path / "stacks"
     stacks_dir.mkdir()
 
-    # Create a package
-    pkg_yaml = tmp_path / "pkg.yml"
-    pkg_yaml.write_text("""
-shit-package:
-  name: my-pkg
-  sources:
-    src: /tmp/my-pkg-src
-""")
-    # We need to put this in the packages dir of the registry
-    pkg_file = packages_dir / "pkg.yml"
-    pkg_file.write_text(pkg_yaml.read_text())
-
-    # Create a stack
-    stack_yaml = stacks_dir / "my-stack.yml"
-    stack_yaml.write_text("""
+    stack_file = stacks_dir / "stack1.yml"
+    stack_file.write_text("""
 shit-stack:
-  name: my-stack
+  name: stack1
+  target:
+    host: host1
   packages:
-    - id: my-pkg
+    - id: pkg1
 """)
 
-    registry = Registry(config_dir)
+    registry = Registry(tmp_path)
     registry.load()
-    return registry, config_dir
 
-def test_registry_load(registry_setup):
-    registry, _ = registry_setup
-    assert "my-pkg" in registry.packages
-    assert "my-stack" in registry.stacks
+    assert "stack1" in registry.stacks
+    assert registry.stacks["stack1"].name == "stack1"
 
-def test_resolve_stack_by_name(registry_setup):
-    registry, _ = registry_setup
-    resolved = resolve_stack(registry, "my-stack")
-    assert resolved.stack == "my-stack"
+def test_resolve_stack_name_only():
+    registry = MagicMock(spec=Registry)
+    registry.stacks = {
+        "stack1": MagicMock(spec=StackConfig, packages=[])
+    }
+
+    resolved = resolve_stack(registry, "stack1")
+    assert resolved.stack == "stack1"
     assert resolved.package is None
 
-def test_resolve_stack_by_path(registry_setup, tmp_path):
-    registry, _ = registry_setup
-    # Create the source directory
-    src_dir = Path("/tmp/my-pkg-src")
-    src_dir.mkdir(parents=True, exist_ok=True)
+def test_resolve_stack_path_success(tmp_path):
+    # Create a real path to resolve
+    src_path = tmp_path / "src"
+    src_path.mkdir()
 
-    # Test resolving by path (it's inside the source path)
-    resolved = resolve_stack(registry, "/tmp/my-pkg-src/some/file")
-    assert resolved.stack == "my-stack"
-    assert resolved.package.package == "my-pkg"
+    registry = MagicMock(spec=Registry)
+
+    # Mock package config
+    pkg_id = "pkg1"
+    pkg_config = MagicMock(spec=PackageConfig)
+    pkg_config.name = "pkg1"
+    pkg_config.sources = {"src": str(src_path)}
+
+    registry.packages = {pkg_id: pkg_config}
+    registry.stacks = {
+        "stack1": MagicMock(spec=StackConfig, packages=[])
+    }
+    # Mock the stack's package list
+    registry.stacks["stack1"].packages = [{"id": pkg_id}]
+
+    # Resolve a path inside the source
+    target_path = src_path / "subdir" / "file.txt"
+
+    resolved = resolve_stack(registry, str(target_path))
+    assert resolved.stack == "stack1"
+    assert resolved.package.package == pkg_id
     assert resolved.package.source == "src"
 
-def test_resolve_stack_not_found(registry_setup):
-    registry, _ = registry_setup
+def test_resolve_stack_not_found():
+    registry = MagicMock(spec=Registry)
+    registry.stacks = {}
+    registry.packages = {}
+
     with pytest.raises(StackNotFoundError):
-        resolve_stack(registry, "non-existent")
+        resolve_stack(registry, "nonexistent")
 
-def test_resolve_stack_ambiguous(registry_setup, tmp_path):
-    registry, _ = registry_setup
+def test_resolve_stack_ambiguous():
+    registry = MagicMock(spec=Registry)
 
-    # Add another package and stack that also uses /tmp/my-pkg-src (for testing ambiguity)
-    # But resolve_stack checks if target_path is in source_path.parents or target_path == source_path.
-    # To make it ambiguous, we need two stacks to claim the same target.
+    # Mock two stacks that match the same path
+    pkg_id = "pkg1"
+    pkg_config = MagicMock(spec=PackageConfig)
+    pkg_config.name = "pkg1"
+    pkg_config.sources = {"src": "/tmp/shared_src"}
 
-    # Let's just add another stack that also includes 'my-pkg'
-    # Wait, resolve_stack implementation:
-    # if target_path == source_path or source_path in target_path.parents:
+    registry.packages = {pkg_id: pkg_config}
+    registry.stacks = {
+        "stack1": MagicMock(spec=StackConfig),
+        "stack2": MagicMock(spec=StackConfig)
+    }
+    registry.stacks["stack1"].packages = [{"id": pkg_id}]
+    registry.stacks["stack2"].packages = [{"id": pkg_id}]
 
-    # If we have two stacks that both include my-pkg, and my-pkg's source is /tmp/my-pkg-src,
-    # then resolving /tmp/my-pkg-src will find both stacks.
-
-    stacks_dir = registry.config_dir / "stacks"
-    ambiguous_stack_yaml = stacks_dir / "ambiguous.yml"
-    ambiguous_stack_yaml.write_text("""
-shit-stack:
-  name: ambiguous
-  packages:
-    - id: my-pkg
-""")
-    registry.load() # Reload to get the new stack
+    # Target path that matches both
+    target_path = Path("/tmp/shared_src")
 
     with pytest.raises(AmbiguousTargetError):
-        resolve_stack(registry, "/tmp/my-pkg-src")
+        resolve_stack(registry, str(target_path))
