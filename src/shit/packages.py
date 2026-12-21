@@ -59,7 +59,7 @@ def resolve_stack(registry: Registry, target: Optional[str]) -> ResolvedTarget:
 
     # Name-based resolution
     if target_str in registry.stacks:
-        candidates.append(target_str)
+        candidates.append(ResolvedTarget(target_str, None))
 
     # Path-based: Does it match a package source in any stack?
     # We look for a stack that references a package which has a source matching target_path.
@@ -89,7 +89,7 @@ def resolve_stack(registry: Registry, target: Optional[str]) -> ResolvedTarget:
         raise StackNotFoundError(f"No stack found for target: '{target_str}'")
 
     if len(candidates) > 1:
-        candidate_names = ", ".join(sorted(candidates))
+        candidate_names = ", ".join(sorted(c.stack for c in candidates))
         raise AmbiguousTargetError(f"Multiple candidates found for target '{target_str}': {candidate_names}")
 
     return candidates[0]
