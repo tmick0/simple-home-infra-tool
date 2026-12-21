@@ -3,7 +3,7 @@ from setuptools import setup, find_packages
 setup(
     name="shit",
     version="0.0.1",
-    install_requires=["PyYAML"],
+    install_requires=["PyYAML", "pytest"],
     packages=find_packages(where="src"),
     package_dir={"": "src"},
     entry_points={
