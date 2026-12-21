@@ -4,6 +4,8 @@ from unittest.mock import MagicMock, patch
 from shit.config import PackageConfig, StackConfig, TargetConfig, SSHConfig
 from shit.deploy import run_command
 from shit.vault import SecretsManager
+from shit.sync import sync_package
+from shit.packages import Registry
 
 def test_run_command_no_ssh():
     stack = StackConfig(
@@ -128,3 +130,84 @@ def test_run_command_secret_interpolation():
         assert "{{secret:my_secret}}" not in cmd
 
     run_with_mock
+
+@patch("subprocess.run")
+def test_sync_package_success(mock_run, tmp_path):
+    # Setup mock
+    mock_run.return_value = MagicMock(returncode=0)
+
+    # Create a real temporary source directory
+    src_dir = tmp_path / "repo"
+    src_dir.mkdir()
+    (src_dir / "config.yaml").write_text("content")
+    (src_dir / "data").mkdir()
+    (src_dir / "data" / "info.json").write_text('{"key": "value"}')
+
+    registry = MagicMock(spec=Registry)
+    registry.packages = {
+        "pkg1": PackageConfig(
+            name="pkg1",
+            sources={"local": str(src_dir)},
+            files=["config.yaml", "data/*.json"]
+        )
+    }
+
+    stack = StackConfig(
+        name="test_stack",
+        target=TargetConfig(
+            host="host1",
+            ssh=SSHConfig(user="user", key="/path/to/key")
+        ),
+        packages=[{"id": "pkg1", "root": "/remote/path"}]
+    )
+
+    sync_package(registry, stack, "pkg1")
+
+    # Verify ssh mkdir -p was called
+    # Verify scp commands were called
+    assert mock_run.call_count >= 3  # 1 for mkdir, 2 for files
+
+    # Verify scp arguments (check at least one)
+    last_call = mock_run.call_args_list[-1][0][0]
+    assert "scp" in last_call
+    assert "user@host1:/remote/path/data/info.json" in last_call or "/remote/path/data/" in str(last_call)
+
+@patch("subprocess.run")
+def test_sync_package_missing_source(mock_run):
+    registry = MagicMock(spec=Registry)
+    registry.packages = {
+        "pkg1": PackageConfig(
+            name="pkg1",
+            sources={}, # Missing local source
+            files=["config.yaml"]
+        )
+    }
+
+    stack = StackConfig(
+        name="test_stack",
+        target=TargetConfig(host="host1", ssh=SSHConfig(user="user")),
+        packages=[{"id": "pkg1", "root": "/remote/path"}]
+    )
+
+    with pytest.raises(ValueError, match="No source path defined"):
+        sync_package(registry, stack, "pkg1")
+
+@patch("subprocess.run")
+def test_sync_package_no_ssh(mock_run):
+    registry = MagicMock(spec=Registry)
+    registry.packages = {
+        "pkg1": PackageConfig(
+            name="pkg1",
+            sources={"local": "/home/user/repo"},
+            files=["config.yaml"]
+        )
+    }
+
+    stack = StackConfig(
+        name="test_stack",
+        target=TargetConfig(host="host1", ssh=None), # No ssh config
+        packages=[{"id": "pkg1", "root": "/remote/path"}]
+    )
+
+    with pytest.raises(ValueError, match="SSH target \(host and ssh config\) is required"):
+        sync_package(registry, stack, "pkg1")

@@ -3,7 +3,9 @@ import logging
 import shlex
 from typing import Optional
 from shit.config import StackConfig, PackageConfig
+from shit.sync import sync_package
 from shit.vault import SecretsManager
+from shit.packages import Registry
 
 def run_command(stack: StackConfig, package: PackageConfig, command_name: str, secrets_manager: Optional[SecretsManager] = None) -> str:
     """
@@ -45,3 +47,12 @@ def run_command(stack: StackConfig, package: PackageConfig, command_name: str, s
     except subprocess.CalledProcessError as e:
         logging.error(f"Command failed: {e.stderr}")
         raise
+
+def sync_packages(registry: Registry, stack: StackConfig) -> None:
+    """
+    Syncs all packages for a stack to their destination roots.
+    """
+    for pkg_ref in stack.packages:
+        package_id = pkg_ref.get("id")
+        if package_id:
+            sync_package(registry, stack, package_id)
