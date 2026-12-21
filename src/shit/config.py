@@ -3,6 +3,30 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Any, Optional
 
 @dataclass
+class SSHConfig:
+    user: str
+    key: Optional[str] = None
+
+@dataclass
+class TargetConfig:
+    host: Optional[str] = None
+    ssh: Optional[SSHConfig] = None
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> 'TargetConfig':
+        ssh_data = data.get("ssh")
+        ssh_config = None
+        if ssh_data:
+            ssh_config = SSHConfig(
+                user=ssh_data["user"],
+                key=ssh_data.get("key")
+            )
+        return cls(
+            host=data.get("host"),
+            ssh=ssh_config
+        )
+
+@dataclass
 class PackageConfig:
     name: str
     sources: Dict[str, str] = field(default_factory=dict)
@@ -12,7 +36,7 @@ class PackageConfig:
 @dataclass
 class StackConfig:
     name: str
-    target: Dict[str, Any] = field(default_factory=dict)
+    target: TargetConfig = field(default_factory=TargetConfig)
     packages: List[Dict[str, Any]] = field(default_factory=list)
     triggers: List[Dict[str, Any]] = field(default_factory=list)
 
@@ -48,7 +72,7 @@ class ConfigParser:
         stack_data = data["shit-stack"]
         return StackConfig(
             name=stack_data["name"],
-            target=stack_data.get("target", {}),
+            target=TargetConfig.from_dict(stack_data.get("target", {})),
             packages=stack_data.get("packages", []),
             triggers=stack_data.get("triggers", [])
         )

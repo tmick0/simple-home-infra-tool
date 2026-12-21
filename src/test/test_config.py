@@ -1,7 +1,7 @@
 import pytest
 import yaml
 from pathlib import Path
-from shit.config import ConfigParser, PackageConfig, StackConfig
+from shit.config import ConfigParser, PackageConfig, StackConfig, TargetConfig, SSHConfig
 
 def test_parse_package():
     data = {
@@ -27,16 +27,57 @@ def test_parse_stack():
     data = {
         "shit-stack": {
             "name": "test-stack",
-            "target": {"os": "linux"},
+            "target": {"host": "linux"},
             "packages": [{"id": "pkg1"}],
             "triggers": [{"event": "deploy"}]
         }
     }
     config = ConfigParser.parse_stack(data)
     assert config.name == "test-stack"
-    assert config.target == {"os": "linux"}
+    assert config.target.host == "linux"
     assert config.packages == [{"id": "pkg1"}]
     assert config.triggers == [{"event": "deploy"}]
+
+def test_parse_stack_ssh():
+    data = {
+        "shit-stack": {
+            "name": "test-stack",
+            "target": {
+                "host": "myhost",
+                "ssh": {
+                    "user": "myuser",
+                    "key": "~/.ssh/id_rsa"
+                }
+            },
+            "packages": [{"id": "pkg1"}],
+            "triggers": [{"event": "deploy"}]
+        }
+    }
+    config = ConfigParser.parse_stack(data)
+    assert config.name == "test-stack"
+    assert config.target.host == "myhost"
+    assert config.target.ssh.user == "myuser"
+    assert config.target.ssh.key == "~/.ssh/id_rsa"
+
+def test_parse_stack_ssh_no_key():
+    data = {
+        "shit-stack": {
+            "name": "test-stack",
+            "target": {
+                "host": "myhost",
+                "ssh": {
+                    "user": "myuser"
+                }
+            },
+            "packages": [{"id": "pkg1"}],
+            "triggers": [{"event": "deploy"}]
+        }
+    }
+    config = ConfigParser.parse_stack(data)
+    assert config.name == "test-stack"
+    assert config.target.host == "myhost"
+    assert config.target.ssh.user == "myuser"
+    assert config.target.ssh.key is None
 
 def test_parse_stack_missing_key():
     data = {"not-shit-stack": {"name": "test-stack"}}
