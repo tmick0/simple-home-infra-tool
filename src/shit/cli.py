@@ -5,6 +5,7 @@ from pathlib import Path
 from shit.packages import Registry, resolve_stack
 from shit.logging_config import setup_logging
 from shit.deploy import run_command, sync_packages
+from shit.sync import sync_stack_configs
 from shit.secret_commands import (
     register_secret_commands,
     setup_secrets_manager,
@@ -44,7 +45,6 @@ def main():
         logging.error(f"Config directory does not exist: {config_dir}")
         sys.exit(1)
 
-    # Initialize secrets manager
     manager, config = setup_secrets_manager(config_dir)
 
     if args.command == "secret":
@@ -88,6 +88,7 @@ def main():
 
         if args.command in UPDATE_COMMANDS:
             sync_packages(registry, stack)
+            sync_stack_configs(registry, stack, manager)
 
         packages = [registry.packages[pkg['id']] for pkg in stack.packages]
         if resolved_stack.package is not None:

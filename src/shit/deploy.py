@@ -7,7 +7,7 @@ from shit.sync import sync_package
 from shit.vault import SecretsManager
 from shit.packages import Registry
 
-def run_command(stack: StackConfig, package: PackageConfig, command_name: str, secrets_manager: Optional[SecretsManager] = None) -> str:
+def run_command(stack: StackConfig, package: PackageConfig, command_name: str, secrets_manager: SecretsManager) -> str:
     """
     Runs one package command on the stack's target via SSH.
     """
@@ -28,8 +28,7 @@ def run_command(stack: StackConfig, package: PackageConfig, command_name: str, s
     package_config = [p['root'] for p in stack.packages if p['id'] == package_name][0]
     package_command = package.commands[command_name]
 
-    if secrets_manager:
-        package_command = secrets_manager.interpolate(package_command)
+    package_command = secrets_manager.interpolate(package_command)
 
     command = "cd " + package_config + " && " + package_command
     command = "bash -c " + shlex.quote(command)

@@ -32,7 +32,7 @@ def test_parse_stack():
             "triggers": [{"event": "deploy"}]
         }
     }
-    config = ConfigParser.parse_stack(data)
+    config = ConfigParser.parse_stack(data, Path("."))
     assert config.name == "test-stack"
     assert config.target.host == "linux"
     assert config.packages == [{"id": "pkg1"}]
@@ -53,7 +53,7 @@ def test_parse_stack_ssh():
             "triggers": [{"event": "deploy"}]
         }
     }
-    config = ConfigParser.parse_stack(data)
+    config = ConfigParser.parse_stack(data, Path("."))
     assert config.name == "test-stack"
     assert config.target.host == "myhost"
     assert config.target.ssh.user == "myuser"
@@ -73,7 +73,7 @@ def test_parse_stack_ssh_no_key():
             "triggers": [{"event": "deploy"}]
         }
     }
-    config = ConfigParser.parse_stack(data)
+    config = ConfigParser.parse_stack(data, Path("."))
     assert config.name == "test-stack"
     assert config.target.host == "myhost"
     assert config.target.ssh.user == "myuser"
@@ -82,7 +82,7 @@ def test_parse_stack_ssh_no_key():
 def test_parse_stack_missing_key():
     data = {"not-shit-stack": {"name": "test-stack"}}
     with pytest.raises(ValueError, match="Missing 'shit-stack' key"):
-        ConfigParser.parse_stack(data)
+        ConfigParser.parse_stack(data, Path("."))
 
 def test_load_file(tmp_path):
     yaml_content = """
@@ -99,7 +99,7 @@ shit-stack:
     p = tmp_path / "config.yml"
     p.write_text(yaml_content)
 
-    results = ConfigParser.load_file(str(p))
+    results = ConfigParser.load_file(p)
     assert len(results) == 2
     assert isinstance(results[0], PackageConfig)
     assert results[0].name == "pkg1"
@@ -109,5 +109,5 @@ shit-stack:
 def test_load_file_empty(tmp_path):
     p = tmp_path / "empty.yml"
     p.write_text("")
-    results = ConfigParser.load_file(str(p))
+    results = ConfigParser.load_file(p)
     assert results == []

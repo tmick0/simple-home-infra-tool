@@ -6,26 +6,29 @@ from shit.deploy import run_command
 from shit.vault import SecretsManager
 from shit.sync import sync_package
 from shit.packages import Registry
+from pathlib import Path
 
 def test_run_command_no_ssh():
     stack = StackConfig(
         name="test_stack",
+        stack_root=Path("/"),
         target=TargetConfig(host="host1")  # No ssh config
     )
     pkg = PackageConfig(name="pkg1", commands={"build": "make"})
 
     with pytest.raises(ValueError, match="SSH target required to execute remote commands."):
-        run_command(stack, pkg, "build")
+        run_command(stack, pkg, "build", secrets_manager=SecretsManager(None))
 
 def test_run_command_no_host():
     stack = StackConfig(
         name="test_stack",
+        stack_root=Path("/"),
         target=TargetConfig(host=None, ssh=SSHConfig(user="user"))
     )
     pkg = PackageConfig(name="pkg1", commands={"build": "make"})
 
     with pytest.raises(ValueError, match="SSH target requires a host."):
-        run_command(stack, pkg, "build")
+        run_command(stack, pkg, "build", secrets_manager=SecretsManager(None))
 
 @patch("subprocess.Popen")
 def test_run_command_success(mock_popen):
@@ -38,6 +41,7 @@ def test_run_command_success(mock_popen):
 
     stack = StackConfig(
         name="test_stack",
+        stack_root=Path("/"),
         target=TargetConfig(
             host="host1",
             ssh=SSHConfig(user="user", key="/path/to/key")
@@ -46,7 +50,7 @@ def test_run_command_success(mock_popen):
     )
     pkg = PackageConfig(name="pkg1", commands={"build": "make"})
 
-    run_command(stack, pkg, "build")
+    run_command(stack, pkg, "build", secrets_manager=SecretsManager(None))
 
     # Verify Popen arguments
     args, kwargs = mock_popen.call_args
@@ -73,6 +77,7 @@ def test_run_command_output_logging(mock_popen):
 
     stack = StackConfig(
         name="test_stack",
+        stack_root=Path("/"),
         target=TargetConfig(
             host="host1",
             ssh=SSHConfig(user="user")
@@ -83,7 +88,7 @@ def test_run_command_output_logging(mock_popen):
 
     # We don't need to check logs specifically, but we want to ensure it doesn't crash
     # while iterating over stdout.
-    run_command(stack, pkg, "build")
+    run_command(stack, pkg, "build", secrets_manager=SecretsManager(None))
 
     assert mock_proc.wait.called
 
@@ -104,6 +109,7 @@ def test_run_command_secret_interpolation():
 
     stack = StackConfig(
         name="test_stack",
+        stack_root=Path("/"),
         target=TargetConfig(
             host="host1",
             ssh=SSHConfig(user="user", key="/path/to/key")
@@ -154,6 +160,7 @@ def test_sync_package_success(mock_run, tmp_path):
 
     stack = StackConfig(
         name="test_stack",
+        stack_root=Path("/"),
         target=TargetConfig(
             host="host1",
             ssh=SSHConfig(user="user", key="/path/to/key")
@@ -185,6 +192,7 @@ def test_sync_package_missing_source(mock_run):
 
     stack = StackConfig(
         name="test_stack",
+        stack_root=Path("/"),
         target=TargetConfig(host="host1", ssh=SSHConfig(user="user")),
         packages=[{"id": "pkg1", "root": "/remote/path"}]
     )
@@ -205,9 +213,10 @@ def test_sync_package_no_ssh(mock_run):
 
     stack = StackConfig(
         name="test_stack",
+        stack_root=Path("/"),
         target=TargetConfig(host="host1", ssh=None), # No ssh config
         packages=[{"id": "pkg1", "root": "/remote/path"}]
     )
 
-    with pytest.raises(ValueError, match="SSH target \(host and ssh config\) is required"):
+    with pytest.raises(ValueError, match=r"SSH target \(host and ssh config\) is required"):
         sync_package(registry, stack, "pkg1")

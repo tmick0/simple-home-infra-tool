@@ -22,7 +22,7 @@ class Registry:
         packages_dir = self.config_dir / "packages"
         if packages_dir.is_dir():
             for yaml_file in packages_dir.glob("*.yml"):
-                for obj in ConfigParser.load_file(str(yaml_file)):
+                for obj in ConfigParser.load_file(yaml_file):
                     if isinstance(obj, PackageConfig):
                         self.packages[obj.name] = obj
 
@@ -30,7 +30,7 @@ class Registry:
         stacks_dir = self.config_dir / "stacks"
         if stacks_dir.is_dir():
             for yaml_file in stacks_dir.glob("*.yml"):
-                for obj in ConfigParser.load_file(str(yaml_file)):
+                for obj in ConfigParser.load_file(yaml_file):
                     if isinstance(obj, StackConfig):
                         self.stacks[obj.name] = obj
 

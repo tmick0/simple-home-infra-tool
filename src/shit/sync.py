@@ -6,8 +6,10 @@ from pathlib import Path
 from typing import Optional
 from shit.config import StackConfig, PackageConfig
 from shit.packages import Registry
+from shit.vault import SecretsManager
+import tempfile
 
-def sync_package(registry: Registry, stack: StackConfig, package_id: str) -> None:
+def sync_package(registry: Registry, stack: StackConfig, package_id: str, secrets_manager: Optional[SecretsManager] = None) -> None:
     """
     Syncs files for a package from its source to the stack's destination root via SSH.
     """
@@ -93,3 +95,47 @@ def sync_package(registry: Registry, stack: StackConfig, package_id: str) -> Non
             except subprocess.CalledProcessError as e:
                 logging.error(f"Failed to copy {file_path} to {dest_path}: {e.stderr}")
                 raise
+
+
+def sync_stack_configs(registry: Registry, stack: StackConfig, secrets_manager: SecretsManager) -> None:
+    """
+    Syncs configuration files specified in the stack into the target host's deploy root.
+    """
+    ssh_config = stack.target.ssh
+    host = stack.target.host
+    if not ssh_config or not host:
+        raise ValueError("SSH target (host and ssh config) is required for stack config sync.")
+
+    for pkg in stack.packages:
+        for config_def in pkg.get('config', []):
+            rel_src = config_def.get('src')
+            rel_dst = config_def.get('dst', rel_src)
+
+            source_path = (stack.stack_root / rel_src).expanduser().resolve()
+            deploy_root = Path(pkg["root"])
+
+            if not source_path.exists():
+                logging.warning(f"Config file {source_path} does not exist, skipping.")
+                continue
+
+            dest_path = deploy_root / rel_dst
+
+            logging.info(f"Syncing stack config {source_path} -> {dest_path}")
+
+            content = source_path.read_text()
+            content = secrets_manager.interpolate(content)
+
+            with tempfile.NamedTemporaryFile("w+", encoding="utf-8") as f:
+                f.write(content)
+
+                scp_cmd = ["scp"]
+                if ssh_config.key:
+                    scp_cmd.extend(["-i", ssh_config.key])
+                scp_cmd.append(str(f.name))
+                scp_cmd.append(f"{ssh_config.user}@{host}:{dest_path}")
+
+                try:
+                    subprocess.run(scp_cmd, check=True, capture_output=True, text=True)
+                except subprocess.CalledProcessError as e:
+                    logging.error(f"Failed to copy stack config {source_path} to {dest_path}: {e.stderr}")
+                    raise
