@@ -1,10 +1,18 @@
 import argparse
-import sys
 import logging
+import sys
 from pathlib import Path
 from shit.packages import Registry, resolve_stack
 from shit.logging_config import setup_logging
 from shit.deploy import run_command
+from shit.secret_commands import (
+    register_secret_commands,
+    setup_secrets_manager,
+    handle_secret_setup,
+    handle_secret_create,
+    handle_secret_update,
+    handle_secret_get
+)
 
 STACK_COMMANDS = ["start", "stop", "update", "status", "logs"]
 
@@ -20,6 +28,8 @@ def main():
         p = subparsers.add_parser(c, help=f"Stack {c}")
         p.add_argument("target", nargs="?", help="Stack name or path to stack checkout")
 
+    register_secret_commands(subparsers)
+
     args = parser.parse_args()
 
     setup_logging(args.verbose)
@@ -32,6 +42,21 @@ def main():
     if not config_dir.is_dir():
         logging.error(f"Config directory does not exist: {config_dir}")
         sys.exit(1)
+
+    # Initialize secrets manager
+    manager, config = setup_secrets_manager(config_dir)
+
+    if args.command == "secret":
+        subcommand = args.subcommand
+        if subcommand == "setup":
+            handle_secret_setup(config_dir, args)
+        elif subcommand == "create":
+            handle_secret_create(manager, config, args)
+        elif subcommand == "update":
+            handle_secret_update(manager, config, args)
+        elif subcommand == "get":
+            handle_secret_get(manager, config, args)
+        return
 
     registry = Registry(config_dir)
     registry.load()
