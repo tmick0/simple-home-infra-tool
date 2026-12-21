@@ -20,3 +20,9 @@ ENV/
 
 # Project specific
 .shit/
+
+# virtual environment
+py3v/
+
+# scratch configs
+workspace/
