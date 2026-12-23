@@ -1,11 +1,11 @@
 import subprocess
 import logging
 import shlex
-from typing import Optional
 from shit.config import StackConfig, PackageConfig
 from shit.sync import sync_package
 from shit.vault import SecretsManager
 from shit.packages import Registry
+from shit.util import shell_command
 
 def run_command(stack: StackConfig, package: PackageConfig, command_name: str, secrets_manager: SecretsManager) -> str:
     """
@@ -37,12 +37,7 @@ def run_command(stack: StackConfig, package: PackageConfig, command_name: str, s
     logging.info(f"Running command via SSH: {' '.join(full_cmd)}")
 
     try:
-        proc = subprocess.Popen(full_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        for line in proc.stdout:
-            for l in line.decode('utf8').split("\n"):
-                logging.info(f"[{host}] {l}")
-        proc.wait()
-        return proc.returncode
+        return shell_command(full_cmd, host)
     except subprocess.CalledProcessError as e:
         logging.error(f"Command failed: {e.stderr}")
         raise

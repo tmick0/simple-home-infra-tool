@@ -4,8 +4,15 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from shit.secrets import SecretsConfigParser, SecretsConfig, RootKeyConfig
-from shit.vault import SecretsManager, SecretsVault, Fernet
+from shit.secrets import SecretsConfigParser
+from shit.vault import (
+    SecretsManager,
+    generate_host_secret,
+    generate_root_key,
+    encrypt_root_key,
+    decrypt_root_key,
+)
+from shit.models import SecretsConfig, RootKeyConfig, SecretEntry
 
 def setup_secrets_manager(config_dir: Path):
     secrets_file = config_dir / "secrets.yml"
@@ -25,7 +32,7 @@ def setup_secrets_manager(config_dir: Path):
         with open(host_secret_path, "rb") as f:
             host_secret = f.read()
 
-        root_key = SecretsVault.decrypt_root_key(config.root.ciphertext, host_secret)
+        root_key = decrypt_root_key(config.root.ciphertext, host_secret)
 
         manager = SecretsManager(secrets_file)
         manager.load(config, root_key)
@@ -52,18 +59,17 @@ def handle_secret_setup(config_dir: Path, args: argparse.Namespace):
         sys.exit(1)
 
     # 2. Generate host secret
-    host_secret = SecretsVault.generate_host_secret()
+    host_secret = generate_host_secret()
     host_secret_path.write_bytes(host_secret)
     logging.info(f"Host secret created at {host_secret_path}")
 
     # 3. Generate root key
-    root_key = SecretsVault.generate_root_key()
+    root_key = generate_root_key()
 
     # 4. Encrypt root key with host secret
-    ciphertext = SecretsVault.encrypt_root_key(root_key, host_secret)
+    ciphertext = encrypt_root_key(root_key, host_secret)
 
     # 5. Create config
-    from shit.secrets import SecretsConfig, RootKeyConfig, SecretEntry
     config = SecretsConfig(
         root=RootKeyConfig(
             host_secret_path=str(host_secret_path),
@@ -85,7 +91,6 @@ def handle_secret_create(manager, config, args):
 
     try:
         manager.create_secret(name, value)
-        from shit.secrets import SecretsConfigParser
         SecretsConfigParser.save_file(str(manager.config_path), manager.config)
         logging.info(f"Secret '{name}' created.")
     except ValueError as e:
@@ -100,7 +105,6 @@ def handle_secret_update(manager, config, args):
     value = input(f"Enter new value for secret '{name}': ")
     try:
         manager.update_secret(name, value)
-        from shit.secrets import SecretsConfigParser
         SecretsConfigParser.save_file(str(manager.config_path), manager.config)
         logging.info(f"Secret '{name}' updated.")
     except ValueError as e:

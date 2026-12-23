@@ -1,10 +1,8 @@
-import os
 import re
 from pathlib import Path
-from typing import List
 from cryptography.fernet import Fernet
 
-from shit.secrets import SecretsConfig, SecretEntry, RootKeyConfig
+from shit.models import SecretsConfig, SecretEntry, RootKeyConfig
 
 class SecretsManager:
     def __init__(self, config_path: Path):
@@ -53,21 +51,16 @@ class SecretsManager:
                 return
         raise ValueError(f"Secret '{name}' not found")
 
-class SecretsVault:
-    @staticmethod
-    def generate_host_secret() -> bytes:
-        return Fernet.generate_key()
+def generate_host_secret() -> bytes:
+    return Fernet.generate_key()
 
-    @staticmethod
-    def generate_root_key() -> bytes:
-        return Fernet.generate_key()
+def generate_root_key() -> bytes:
+    return Fernet.generate_key()
 
-    @staticmethod
-    def encrypt_root_key(root_key: bytes, host_secret: bytes) -> str:
-        f = Fernet(host_secret)
-        return f.encrypt(root_key).decode()
+def encrypt_root_key(root_key: bytes, host_secret: bytes) -> str:
+    f = Fernet(host_secret)
+    return f.encrypt(root_key).decode()
 
-    @staticmethod
-    def decrypt_root_key(ciphertext: str, host_secret: bytes) -> bytes:
-        f = Fernet(host_secret)
-        return f.decrypt(ciphertext.encode())
+def decrypt_root_key(ciphertext: str, host_secret: bytes) -> bytes:
+    f = Fernet(host_secret)
+    return f.decrypt(ciphertext.encode())

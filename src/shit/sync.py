@@ -1,13 +1,13 @@
 import logging
-import shutil
 import glob
 import subprocess
 from pathlib import Path
 from typing import Optional
-from shit.config import StackConfig, PackageConfig
+from shit.config import StackConfig
 from shit.packages import Registry
 from shit.vault import SecretsManager
 import tempfile
+from shit.util import shell_command
 
 def sync_package(registry: Registry, stack: StackConfig, package_id: str, secrets_manager: Optional[SecretsManager] = None) -> None:
     """
@@ -127,6 +127,7 @@ def sync_stack_configs(registry: Registry, stack: StackConfig, secrets_manager: 
 
             with tempfile.NamedTemporaryFile("w+", encoding="utf-8") as f:
                 f.write(content)
+                f.flush()
 
                 scp_cmd = ["scp"]
                 if ssh_config.key:
@@ -135,7 +136,7 @@ def sync_stack_configs(registry: Registry, stack: StackConfig, secrets_manager: 
                 scp_cmd.append(f"{ssh_config.user}@{host}:{dest_path}")
 
                 try:
-                    subprocess.run(scp_cmd, check=True, capture_output=True, text=True)
+                    shell_cmd(scp_cmd, host)
                 except subprocess.CalledProcessError as e:
                     logging.error(f"Failed to copy stack config {source_path} to {dest_path}: {e.stderr}")
                     raise

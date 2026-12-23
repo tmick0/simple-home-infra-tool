@@ -3,8 +3,15 @@ import yaml
 from pathlib import Path
 from cryptography.fernet import Fernet
 
-from shit.vault import SecretsVault, SecretsManager
-from shit.secrets import SecretsConfigParser, SecretEntry, RootKeyConfig, SecretsConfig
+from shit.vault import (
+    SecretsManager,
+    generate_host_secret,
+    generate_root_key,
+    encrypt_root_key,
+    decrypt_root_key,
+)
+from shit.secrets import SecretsConfigParser
+from shit.models import SecretEntry, RootKeyConfig, SecretsConfig
 
 # Helper to generate a secrets config dict and write to file
 
@@ -14,7 +21,7 @@ def create_secrets_yaml(tmp_path, root_key: bytes, host_secret: bytes, secret_na
     Returns the file path.
     """
     # Encrypt root key with host secret
-    encrypted_root_key = SecretsVault.encrypt_root_key(root_key, host_secret)
+    encrypted_root_key = encrypt_root_key(root_key, host_secret)
     # Encrypt secret value with root key
     f = Fernet(root_key)
     encrypted_secret_value = f.encrypt(secret_value.encode()).decode()
@@ -40,8 +47,8 @@ def create_secrets_yaml(tmp_path, root_key: bytes, host_secret: bytes, secret_na
 
 def test_secrets_config_parser_load_and_save(tmp_path):
     # Generate keys
-    root_key = SecretsVault.generate_root_key()
-    host_secret = SecretsVault.generate_host_secret()
+    root_key = generate_root_key()
+    host_secret = generate_host_secret()
     secret_name = "api-key"
     secret_value = "super-secret"
 
@@ -76,8 +83,8 @@ def test_secrets_config_parser_load_and_save(tmp_path):
 
 
 def test_secrets_manager_operations(tmp_path):
-    root_key = SecretsVault.generate_root_key()
-    host_secret = SecretsVault.generate_host_secret()
+    root_key = generate_root_key()
+    host_secret = generate_host_secret()
     yaml_path = create_secrets_yaml(tmp_path, root_key, host_secret, "sword", "sharp")
     config = SecretsConfigParser.load_file(yaml_path)
 
@@ -108,10 +115,10 @@ def test_secrets_manager_operations(tmp_path):
 
 
 def test_secrets_vault_roundtrip(tmp_path):
-    root_key = SecretsVault.generate_root_key()
-    host_secret = SecretsVault.generate_host_secret()
-    encrypted_root = SecretsVault.encrypt_root_key(root_key, host_secret)
-    decrypted = SecretsVault.decrypt_root_key(encrypted_root, host_secret)
+    root_key = generate_root_key()
+    host_secret = generate_host_secret()
+    encrypted_root = encrypt_root_key(root_key, host_secret)
+    decrypted = decrypt_root_key(encrypted_root, host_secret)
     assert decrypted == root_key
 
 

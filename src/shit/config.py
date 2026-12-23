@@ -1,56 +1,10 @@
 import yaml
-from dataclasses import dataclass, field
 from typing import Dict, List, Any, Optional
 from pathlib import Path
-
-@dataclass
-class SSHConfig:
-    user: str
-    key: Optional[str] = None
-
-@dataclass
-class TargetConfig:
-    host: Optional[str] = None
-    ssh: Optional[SSHConfig] = None
-
-    @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'TargetConfig':
-        ssh_data = data.get("ssh")
-        ssh_config = None
-        if ssh_data:
-            ssh_config = SSHConfig(
-                user=ssh_data["user"],
-                key=ssh_data.get("key")
-            )
-        return cls(
-            host=data.get("host"),
-            ssh=ssh_config
-        )
-
-@dataclass
-class PackageConfig:
-    name: str
-    sources: Dict[str, str] = field(default_factory=dict)
-    files: List[str] = field(default_factory=list)
-    commands: Dict[str, str] = field(default_factory=dict)
-
-@dataclass
-class StackConfig:
-    name: str
-    stack_root: Path
-    target: TargetConfig = field(default_factory=TargetConfig)
-    packages: List[Dict[str, Any]] = field(default_factory=list)
-    triggers: List[Dict[str, Any]] = field(default_factory=list)
-
-@dataclass
-class ResolvedPackage:
-    package: str
-    source: str
-
-@dataclass
-class ResolvedTarget:
-    stack: str
-    package: Optional[ResolvedPackage]
+from shit.models import (
+    SSHConfig, TargetConfig, PackageConfig, StackConfig,
+    ResolvedPackage, ResolvedTarget
+)
 
 class ConfigParser:
     @staticmethod
