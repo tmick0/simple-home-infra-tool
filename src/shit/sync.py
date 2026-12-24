@@ -53,11 +53,8 @@ def sync_package(registry: Registry, stack: StackConfig, package_id: str, secret
     ssh_cmd.append(f"{ssh_config.user}@{host}")
     ssh_cmd.extend(["mkdir", "-p", str(dest_root)])
 
-    try:
-        subprocess.run(ssh_cmd, check=True, capture_output=True, text=True)
-    except subprocess.CalledProcessError as e:
-        logging.error(f"Failed to create remote directory {dest_root}: {e.stderr}")
-        raise
+    logging.debug(f"Creating target directory {dest_root}")
+    shell_command(ssh_cmd, host)
 
     # 5. Sync files
     for file_pattern in package.files:
@@ -89,7 +86,7 @@ def sync_package(registry: Registry, stack: StackConfig, package_id: str, secret
             scp_cmd.append(str(file_path))
             scp_cmd.append(f"{ssh_config.user}@{host}:{dest_path}")
 
-            logging.info(f"Copying {file_path} -> {dest_path}")
+            logging.debug(f"Copying {file_path} -> {dest_path}")
             try:
                 subprocess.run(scp_cmd, check=True, capture_output=True, text=True)
             except subprocess.CalledProcessError as e:
@@ -120,7 +117,7 @@ def sync_stack_configs(registry: Registry, stack: StackConfig, secrets_manager: 
 
             dest_path = deploy_root / rel_dst
 
-            logging.info(f"Syncing stack config {source_path} -> {dest_path}")
+            logging.debug(f"Syncing stack config {source_path} -> {dest_path}")
 
             content = source_path.read_text()
             content = secrets_manager.interpolate(content)
@@ -135,8 +132,4 @@ def sync_stack_configs(registry: Registry, stack: StackConfig, secrets_manager: 
                 scp_cmd.append(str(f.name))
                 scp_cmd.append(f"{ssh_config.user}@{host}:{dest_path}")
 
-                try:
-                    shell_cmd(scp_cmd, host)
-                except subprocess.CalledProcessError as e:
-                    logging.error(f"Failed to copy stack config {source_path} to {dest_path}: {e.stderr}")
-                    raise
+                shell_command(scp_cmd, host)

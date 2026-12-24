@@ -30,17 +30,13 @@ def run_command(stack: StackConfig, package: PackageConfig, command_name: str, s
 
     package_command = secrets_manager.interpolate(package_command)
 
+    logging.info(f"Running {package_command}")
     command = "cd " + package_config + " && " + package_command
     command = "bash -c " + shlex.quote(command)
 
     full_cmd = ssh_cmd + [command]
-    logging.info(f"Running command via SSH: {' '.join(full_cmd)}")
 
-    try:
-        return shell_command(full_cmd, host)
-    except subprocess.CalledProcessError as e:
-        logging.error(f"Command failed: {e.stderr}")
-        raise
+    return shell_command(full_cmd, host)
 
 def sync_packages(registry: Registry, stack: StackConfig) -> None:
     """
