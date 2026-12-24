@@ -134,14 +134,22 @@ def test_run_command_secret_interpolation():
         args, kwargs = mock_popen_inner.call_args
         cmd = args[0]
         # Verify that the secret was interpolated in the command string
-        assert "echo secret_value" in cmd
+        assert any("echo secret_value" in s for s in cmd)
         assert "{{secret:my_secret}}" not in cmd
 
     run_with_mock()
 
+@patch("subprocess.Popen")
 @patch("subprocess.run")
-def test_sync_package_success(mock_run, tmp_path):
-    # Setup mock
+def test_sync_package_success(mock_run, mock_popen, tmp_path):
+    # Setup mock for Popen (used by shell_command for mkdir)
+    mock_proc = MagicMock()
+    mock_proc.stdout = []
+    mock_proc.returncode = 0
+    mock_proc.wait.return_value = 0
+    mock_popen.return_value = mock_proc
+
+    # Setup mock for run (used by scp)
     mock_run.return_value = MagicMock(returncode=0)
 
     # Create a real temporary source directory
@@ -172,10 +180,18 @@ def test_sync_package_success(mock_run, tmp_path):
 
     sync_package(registry, stack, "pkg1")
 
-    # Verify ssh mkdir -p was called
-    # Verify scp commands were called
-    assert mock_run.call_count >= 3  # 1 for mkdir, 2 for files
-
+    # Verify mkdir (via Popen)
+    # Verify scp (via run)
+    # mkdir uses shell_command which uses Popen
+    # scp uses subprocess.run
+    
+    # Check that mkdir was called via Popen
+    popen_calls = [call for call in mock_popen.call_args_list if "mkdir" in str(call.args[0])]
+    assert len(popen_calls) > 0
+    
+    # Check that scp was called via run
+    assert mock_run.call_count >= 2 # 2 for files
+    
     # Verify scp arguments (check at least one)
     last_call = mock_run.call_args_list[-1][0][0]
     assert "scp" in last_call
