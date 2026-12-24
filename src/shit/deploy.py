@@ -1,11 +1,12 @@
-import subprocess
 import logging
 import shlex
-from shit.config import StackConfig, PackageConfig
-from shit.sync import sync_package
-from shit.vault import SecretsManager
+
+from shit.config import PackageConfig, StackConfig
 from shit.packages import Registry
+from shit.sync import sync_package
 from shit.util import shell_command
+from shit.vault import SecretsManager
+
 
 def run_command(stack: StackConfig, package: PackageConfig, command_name: str, secrets_manager: SecretsManager) -> str:
     """

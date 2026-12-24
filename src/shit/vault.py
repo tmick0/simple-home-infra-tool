@@ -1,8 +1,10 @@
 import re
 from pathlib import Path
+
 from cryptography.fernet import Fernet
 
-from shit.models import SecretsConfig, SecretEntry, RootKeyConfig
+from shit.models import SecretEntry, SecretsConfig
+
 
 class SecretsManager:
     def __init__(self, config_path: Path):

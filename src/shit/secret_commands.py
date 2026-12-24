@@ -2,17 +2,17 @@ import argparse
 import logging
 import sys
 from pathlib import Path
-from typing import Optional
 
+from shit.models import RootKeyConfig, SecretsConfig
 from shit.secrets import SecretsConfigParser
 from shit.vault import (
     SecretsManager,
+    decrypt_root_key,
+    encrypt_root_key,
     generate_host_secret,
     generate_root_key,
-    encrypt_root_key,
-    decrypt_root_key,
 )
-from shit.models import SecretsConfig, RootKeyConfig, SecretEntry
+
 
 def setup_secrets_manager(config_dir: Path):
     secrets_file = config_dir / "secrets.yml"

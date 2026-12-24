@@ -1,17 +1,18 @@
+from pathlib import Path
+
 import pytest
 import yaml
-from pathlib import Path
 from cryptography.fernet import Fernet
 
+from shit.models import RootKeyConfig, SecretEntry, SecretsConfig
+from shit.secrets import SecretsConfigParser
 from shit.vault import (
     SecretsManager,
+    decrypt_root_key,
+    encrypt_root_key,
     generate_host_secret,
     generate_root_key,
-    encrypt_root_key,
-    decrypt_root_key,
 )
-from shit.secrets import SecretsConfigParser
-from shit.models import SecretEntry, RootKeyConfig, SecretsConfig
 
 # Helper to generate a secrets config dict and write to file
 

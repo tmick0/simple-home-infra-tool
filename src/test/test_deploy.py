@@ -1,12 +1,14 @@
-import pytest
-import subprocess
-from unittest.mock import MagicMock, patch
-from shit.config import PackageConfig, StackConfig, TargetConfig, SSHConfig
-from shit.deploy import run_command
-from shit.vault import SecretsManager
-from shit.sync import sync_package
-from shit.packages import Registry
 from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from shit.models import PackageConfig, SSHConfig, StackConfig, TargetConfig
+from shit.deploy import run_command
+from shit.packages import Registry
+from shit.sync import sync_package
+from shit.vault import SecretsManager
+
 
 def test_run_command_no_ssh():
     stack = StackConfig(
@@ -34,7 +36,7 @@ def test_run_command_no_host():
 def test_run_command_success(mock_popen):
     # Setup mock
     mock_proc = MagicMock()
-    mock_proc.stdout = [b"Output line 1\nOutput line 2\n"]
+    mock_proc.stdout = ["Output line 1\nOutput line 2\n"]
     mock_proc.returncode = 0
     mock_proc.wait.return_value = 0
     mock_popen.return_value = mock_proc
@@ -70,7 +72,7 @@ def test_run_command_success(mock_popen):
 def test_run_command_output_logging(mock_popen):
     # Setup mock with stdout lines
     mock_proc = MagicMock()
-    mock_proc.stdout = [b"Line 1\n", b"Line 2\n"]
+    mock_proc.stdout = ["Line 1\n", "Line 2\n"]
     mock_proc.returncode = 0
     mock_proc.wait.return_value = 0
     mock_popen.return_value = mock_proc
@@ -122,7 +124,7 @@ def test_run_command_secret_interpolation():
     @patch("subprocess.Popen")
     def run_with_mock(mock_popen_inner):
         mock_proc = MagicMock()
-        mock_proc.stdout = [b"Output\n"]
+        mock_proc.stdout = ["Output\n"]
         mock_proc.returncode = 0
         mock_proc.wait.return_value = 0
         mock_popen_inner.return_value = mock_proc
@@ -135,7 +137,7 @@ def test_run_command_secret_interpolation():
         assert "echo secret_value" in cmd
         assert "{{secret:my_secret}}" not in cmd
 
-    run_with_mock
+    run_with_mock()
 
 @patch("subprocess.run")
 def test_sync_package_success(mock_run, tmp_path):
@@ -197,7 +199,7 @@ def test_sync_package_missing_source(mock_run):
         packages=[{"id": "pkg1", "root": "/remote/path"}]
     )
 
-    with pytest.raises(ValueError, match="No source path defined"):
+    with pytest.raises(ValueError, match=r"No source path defined"):
         sync_package(registry, stack, "pkg1")
 
 @patch("subprocess.run")

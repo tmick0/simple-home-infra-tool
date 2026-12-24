@@ -2,18 +2,19 @@ import argparse
 import logging
 import sys
 from pathlib import Path
-from shit.packages import Registry, resolve_stack
-from shit.logging_config import setup_logging
+
 from shit.deploy import run_command, sync_packages
-from shit.sync import sync_stack_configs
+from shit.logging_config import setup_logging
+from shit.packages import Registry, resolve_stack
 from shit.secret_commands import (
+    handle_secret_create,
+    handle_secret_get,
+    handle_secret_setup,
+    handle_secret_update,
     register_secret_commands,
     setup_secrets_manager,
-    handle_secret_setup,
-    handle_secret_create,
-    handle_secret_update,
-    handle_secret_get
 )
+from shit.sync import sync_stack_configs
 
 UPDATE_COMMANDS = ["update"]
 STACK_COMMANDS = ["start", "stop", "status", "logs"] + UPDATE_COMMANDS

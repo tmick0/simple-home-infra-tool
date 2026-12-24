@@ -1,6 +1,7 @@
 import logging
 import sys
 
+
 def setup_logging(verbosity: int = 0):
     """
     Configures logging with a simplified format.

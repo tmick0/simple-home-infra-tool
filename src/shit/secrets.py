@@ -1,7 +1,7 @@
 import yaml
-from typing import Dict, List, Any, Optional
-from pathlib import Path
-from shit.models import SecretEntry, RootKeyConfig, SecretsConfig
+
+from shit.models import SecretsConfig
+
 
 class SecretsConfigParser:
     @staticmethod

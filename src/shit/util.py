@@ -1,5 +1,6 @@
-import subprocess
 import logging
+import subprocess
+
 
 def shell_command(args, log_context):
     try:

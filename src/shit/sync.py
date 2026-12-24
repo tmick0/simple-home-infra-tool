@@ -1,13 +1,15 @@
-import logging
 import glob
+import logging
 import subprocess
+import tempfile
 from pathlib import Path
 from typing import Optional
+
 from shit.config import StackConfig
 from shit.packages import Registry
-from shit.vault import SecretsManager
-import tempfile
 from shit.util import shell_command
+from shit.vault import SecretsManager
+
 
 def sync_package(registry: Registry, stack: StackConfig, package_id: str, secrets_manager: Optional[SecretsManager] = None) -> None:
     """

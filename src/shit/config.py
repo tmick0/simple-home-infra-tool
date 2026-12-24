@@ -1,10 +1,10 @@
-import yaml
-from typing import Dict, List, Any, Optional
 from pathlib import Path
-from shit.models import (
-    SSHConfig, TargetConfig, PackageConfig, StackConfig,
-    ResolvedPackage, ResolvedTarget
-)
+from typing import Any, Dict, List
+
+import yaml
+
+from shit.models import PackageConfig, StackConfig, TargetConfig
+
 
 class ConfigParser:
     @staticmethod

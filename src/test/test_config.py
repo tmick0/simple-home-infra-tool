@@ -1,7 +1,9 @@
-import pytest
-import yaml
 from pathlib import Path
-from shit.config import ConfigParser, PackageConfig, StackConfig, TargetConfig, SSHConfig
+
+import pytest
+
+from shit.config import ConfigParser, PackageConfig, StackConfig
+
 
 def test_parse_package():
     data = {

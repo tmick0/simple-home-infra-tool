@@ -1,8 +1,16 @@
-import pytest
 from pathlib import Path
-from unittest.mock import MagicMock, patch
-from shit.config import PackageConfig, StackConfig, ResolvedTarget, ResolvedPackage, ConfigParser
-from shit.packages import Registry, resolve_stack, StackNotFoundError, AmbiguousTargetError
+from unittest.mock import MagicMock
+
+import pytest
+
+from shit.config import PackageConfig, StackConfig
+from shit.packages import (
+    AmbiguousTargetError,
+    Registry,
+    StackNotFoundError,
+    resolve_stack,
+)
+
 
 def test_registry_load_packages(tmp_path):
     # Setup mock directory structure

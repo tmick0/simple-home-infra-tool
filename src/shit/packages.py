@@ -1,7 +1,15 @@
 import logging
 from pathlib import Path
-from typing import Dict, List, Any, Optional, Set, Union
-from shit.config import PackageConfig, StackConfig, ResolvedTarget, ResolvedPackage, ConfigParser
+from typing import Dict, List, Optional
+
+from shit.config import ConfigParser
+from shit.models import (
+    PackageConfig,
+    ResolvedPackage,
+    ResolvedTarget,
+    StackConfig,
+)
+
 
 class StackNotFoundError(Exception):
     """Raised when no stack is found for a given target."""
